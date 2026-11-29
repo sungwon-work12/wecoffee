@@ -1172,7 +1172,9 @@ function wcAttrPlat(t){var s=String(t.source||'').toLowerCase(),r=String(t.ref||
   if(/naver/.test(s+r))return'네이버';if(/bing\./.test(s+r))return'빙';if(/google/.test(s+r))return'구글';if(/daum|kakao/.test(s+r))return /kakao/.test(s+r)?'카카오':'다음';
   return r?r.replace(/^www\./,''):'';}
 function wcAttrKind(t){if(wcAttrIsAd(t))return'광고';if(!t.ref&&!t.source)return'';var r=String(t.ref||'');return /search|naver\.com$|google\.|bing\.|daum\.net$/.test(r)&&!/instagram|facebook/.test(r)?'검색':'링크';}
-function wcAttrWho(t){var p=wcAttrPlat(t),k=wcAttrKind(t);return k?(p?p+' ':'')+k:'직접 방문';}
+function wcAttrWho(t){var p=wcAttrPlat(t),k=wcAttrKind(t);return k?(p?p+' ':'')+k:'직접 유입';}
+/* 11-30: 유입 기록상 광고로 들어온 신청인지 · 인사이트 유입 경로에서도 같은 기준 */
+function wcAppIsAd(app){try{var i=wcAttrInfo(app);return !!(i&&i.kind==='ad');}catch(e){return false;}}
 function wcAttrPage(t){var l=String(t.landing||'').replace(/\/+$/,'')||'/';return WC_ATTR_PAGE[l]||l;}
 function wcAttrWhen(iso){var d=new Date(iso);if(isNaN(d))return'';var k=new Date(d.getTime()+9*3600e3);return (k.getUTCMonth()+1)+'월 '+k.getUTCDate()+'일 ('+['일','월','화','수','목','금','토'][k.getUTCDay()]+') '+String(k.getUTCHours()).padStart(2,'0')+':'+String(k.getUTCMinutes()).padStart(2,'0');}
 function wcAttrDay(iso){var d=new Date(iso);return isNaN(d)?null:Math.floor((d.getTime()+9*3600e3)/864e5);}
@@ -1189,7 +1191,7 @@ function wcAttrInfo(app){
   if(kind==='ad'){var ap=wcAttrPlat(adT)||'메타';
     sum=wcAttrIsAd(f)?wcAttrRo(ap+' 광고')+' 처음 들어와 '+(gapTxt||'')+' 신청했어요.':wcAttrRo(wcAttrWho(f))+' 처음 들어왔고, '+(gapTxt?gapTxt+' ':'')+ap+' 광고를 보고 신청했어요.';}
   else if(kind==='link')sum=wcAttrRo(wcAttrWho(f))+' 처음 들어와 '+(gapTxt||'')+' 신청했어요.';
-  else sum='어디서 왔는지 알 수 없는 방문이에요.';
+  else sum=wcAttrRo('직접 유입')+' 처음 들어와 '+(gapTxt||'')+' 신청했어요.';
   sum=sum.replace(/\s+/g,' ').replace(' 신청했어요',' 신청했어요');
   return{f:f,l:l,adT:adT,kind:kind,sum:sum,real:adT?(wcAttrPlat(adT)||'메타')+' 광고':wcAttrWho(f),
     camp:adT?wcAttrDec(adT.campaign):'',set:adT?wcAttrDec(adT.term):'',ad:adT?wcAttrDec(adT.content):''};
@@ -1206,7 +1208,7 @@ function wcRenderAttrCard(app){
     box.innerHTML='<div style="background:#fff;padding:20px 24px;border-radius:12px;margin-bottom:16px;border:1px dashed var(--border-strong,#d1d6db);"><div style="font-size:15px;font-weight:800;color:var(--text-display,#191f28);">유입 기록 없음</div><div style="font-size:13px;font-weight:600;color:var(--text-secondary,#4e5968);margin-top:6px;">'+(old?'11월 10일 이전 신청은 유입 기록이 없어요.':'이 신청에는 유입 기록이 저장되지 않았어요.')+'</div></div>';
     return;
   }
-  var badge=i.kind==='ad'?['광고','#FFD7B5','var(--primary,#ff7900)']:(i.kind==='link'?['광고 아님','var(--border-strong,#e5e8eb)','var(--text-tertiary,#8b95a1)']:['경로 모름','var(--border-strong,#e5e8eb)','var(--text-tertiary,#8b95a1)']);
+  var badge=i.kind==='ad'?['광고','#FFD7B5','var(--primary,#ff7900)']:(i.kind==='link'?['광고 아님','var(--border-strong,#e5e8eb)','var(--text-tertiary,#8b95a1)']:['직접 유입','var(--border-strong,#e5e8eb)','var(--text-tertiary,#8b95a1)']);
   var h='<div style="background:#fff;padding:24px;border-radius:12px;margin-bottom:'+(i.kind==='ad'?'16px':'8px')+';border:1px solid var(--border-strong,#e5e8eb);">'+
     '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;"><div><div style="font-size:15px;font-weight:800;color:var(--text-display,#191f28);">유입 기록</div><div style="font-size:13px;font-weight:600;color:var(--text-secondary,#4e5968);margin-top:6px;">'+wcEsc(i.sum)+'</div></div>'+
     '<span style="flex-shrink:0;font-size:12px;font-weight:800;border:1px solid '+badge[1]+';color:'+badge[2]+';border-radius:7px;padding:3px 8px;white-space:nowrap;">'+badge[0]+'</span></div>'+
@@ -1219,7 +1221,7 @@ function wcRenderAttrCard(app){
   }
   h+='</div>';
   if(i.kind==='link'&&wcAttrPlat(i.f)==='인스타그램'&&!wcAttrIsAd(i.f))h+='<div style="font-size:12.5px;font-weight:600;color:var(--text-tertiary,#8b95a1);margin:0 4px 16px;">프로필 · 스토리 링크처럼 광고가 아닌 인스타그램 링크예요.</div>';
-  else if(i.kind==='none')h+='<div style="font-size:12.5px;font-weight:600;color:var(--text-tertiary,#8b95a1);margin:0 4px 16px;">주소를 직접 입력했거나, 출처를 남기지 않는 앱 · 메신저에서 링크를 열면 이렇게 보여요.</div>';
+  else if(i.kind==='none')h+='<div style="font-size:12.5px;font-weight:600;color:var(--text-tertiary,#8b95a1);margin:0 4px 16px;">주소를 직접 입력했거나 즐겨찾기, 출처를 남기지 않는 앱 · 메신저 링크로 들어오면 직접 유입으로 잡혀요.</div>';
   else if(i.kind==='link')h+='<div style="height:8px;"></div>';
   box.innerHTML=h;
   /* 예전 기록: 이름 대신 메타 번호가 남아 있으면 이름으로 바꿔 보여 줌 */
@@ -2562,6 +2564,7 @@ window.renderStatistics = function(data) {
             ch = reason || '기타';
         } else { ch = rawChannel; }
         ch = normChannel(ch);
+        if (typeof wcAppIsAd === 'function' && wcAppIsAd(d)) ch = '광고'; /* 11-30: 유입 기록상 광고면 설문 답과 상관없이 광고 */
         if (!channelMap[ch]) channelMap[ch] = { total: 0, details: {} };
         channelMap[ch].total++;
         let det = '';
@@ -2841,13 +2844,14 @@ window.downloadExcel = function(type) {
     var map = {}, noAns = 0;
     data.forEach(function (d) {
       var raw = String(d.survey_channel || d.acquisition_channel || "").trim();
-      if (!raw) { noAns++; return; }
+      var isAd = typeof wcAppIsAd === "function" && wcAppIsAd(d); /* 11-30: 유입 기록상 광고면 광고 */
+      if (!raw && !isAd) { noAns++; return; }
       var ch;
       if (raw.indexOf("기타") === 0) {
         var reason = raw.replace(/^기타\s*[:\-(（·]?\s*/, "").replace(/[)）]\s*$/, "").trim();
         ch = reason || "기타";
       } else ch = raw;
-      ch = normCh(ch);
+      ch = isAd ? "광고" : normCh(ch);
       (map[ch] = map[ch] || { total: 0, details: {} }).total++;
       var dur = String(d.survey_duration || d.known_duration || (ch === "광고" ? d.ad_duration : "") || "");
       var det = ch === "기타" ? "" : (ch === "인스타그램" && !d.survey_channel ? (d.follow_duration || d.is_follow || "") : durLabel(dur));
