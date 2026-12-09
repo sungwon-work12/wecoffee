@@ -5872,6 +5872,16 @@ window.hideCalibration = async function() {
       h += '<tr>' + td(RV_LABS[i], "left", "700") + td(fx(av)) + (ref ? td(fx(rv)) + tdDev(dev) : "") + '</tr>';
     });
     h += '</tbody></table>';
+    /* 12-10: 레퍼런스 컵노트(향/맛) — 교육 매니저가 입력한 기준 향미 노트=향, 향미·뒷맛 노트=맛 */
+    (function () {
+      if (!ref) return;
+      var U = function (a) { var o = [], z = {}; (a || []).forEach(function (t) { t = String(t == null ? "" : t).trim(); var k = t.replace(/\s+/g, "").toLowerCase(); if (t && !z[k]) { z[k] = 1; o.push(t); } }); return o; };
+      var ra = U(ref.ref_notes), rf = U(ref.ref_flavor_notes);
+      if (!ra.length && !rf.length) return;
+      var row = function (lb, ar) { return ar.length ? '<div style="display:flex;align-items:flex-start;gap:8px;margin-top:6px;"><span style="flex:none;width:18px;font-size:11px;font-weight:700;color:#8b95a1;line-height:26px;">' + lb + '</span><div style="display:flex;flex-wrap:wrap;gap:6px;min-width:0;">' + ar.map(function (t) { return '<span style="font-size:12px;font-weight:600;padding:5px 10px;border-radius:12px;background:#fff;color:#1A1A1A;box-shadow:inset 0 0 0 1px #E5E8EB;">' + esc(t) + '</span>'; }).join("") + '</div></div>' : ""; };
+      h += '<div style="font-size:12px;font-weight:700;color:#4e5968;margin:4px 0 2px;">레퍼런스 컵노트 <span style="font-weight:600;color:#8b95a1;">· 교육 매니저가 입력한 향·맛 노트</span></div>' +
+        row("향", ra) + row("맛", rf) + '<div style="height:18px;"></div>';
+    })();
     // ── 코칭 포인트: 참가자별 눈에 띄는 편차 자동 감지 (레퍼런스 우선, 없으면 그룹 평균) ──
     (function () {
       var useRef = !!ref, thr = useRef ? 2.5 : 3;
