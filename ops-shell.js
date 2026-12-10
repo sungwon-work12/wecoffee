@@ -2105,9 +2105,9 @@
   async function loadCupList(force) {
     if (!force && Date.now() - CP.loadedAt < 60000) return true; var from = new Date(); from.setDate(from.getDate() - 45);
     var r = await sb.from("blocks").select("*").gte("block_date", f8(from)).order("block_date").order("start_time").limit(800); if (r.error) return false;
-    var bl = (r.data || []).filter(function (b) { return cupOn(b) || /커핑/.test(b.reason || ""); }), ids = bl.map(function (b) { return b.id; }), ss = {};
+    var all = r.data || [], ids = all.map(function (b) { return b.id; }), ss = {};
     if (ids.length) { var s = await sb.from("cupping_sessions").select("*").in("block_id", ids); (s.data || []).forEach(function (x) { ss[x.block_id] = x; }); }
-    CP.list = bl.map(function (b) { return { b: b, s: ss[b.id] || null }; }); CP.loadedAt = Date.now(); return true;
+    CP.list = all.filter(function (b) { return cupOn(b) || ss[b.id]; }).map(function (b) { return { b: b, s: ss[b.id] || null }; }); /* 지금 관리자 페이지와 같이 '커핑 세션으로 운영'을 켠 스케줄만 */ CP.loadedAt = Date.now(); return true;
   }
   async function pageCup(main) {
     if (!CP.loadedAt) main.innerHTML = '<div class="ph"><h1>커핑</h1><span class="sub">불러오는 중</span></div>';
@@ -2126,8 +2126,8 @@
   }
   async function cupOpen(bid) {
     var x = CP.list.filter(function (y) { return String(y.b.id) === bid; })[0]; if (!x) return; CP.s = null; CP.bid = bid;
-    if (!x.s) { var c = await sb.from("cupping_sessions").insert([sessPayload(x.b)]).select().single(); if (c.error) { toast("커핑 세션을 만들지 못했어요. 다시 시도해 주세요"); return; } x.s = c.data; }
-    CP.s = x.s; CP.b = x.b; await cupLoad(); renderOverlay();
+    CP.b = x.b; if (!x.s) { CP.s = null; CP.noSess = true; return renderOverlay(); } CP.noSess = false;
+    CP.s = x.s; await cupLoad(); renderOverlay();
   }
   async function cupLoad() {
     var sid = CP.s.id, r = await Promise.all([sb.from("cupping_beans").select("*").eq("session_id", sid).order("sort_order", { ascending: true }), sb.from("cupping_participants").select("*, members(name, batch, phone)").eq("session_id", sid).order("joined_at", { ascending: true }), sb.from("cupping_sessions").select("*").eq("id", sid).maybeSingle(), blkApplicants(CP.b)]);
@@ -2138,7 +2138,7 @@
   function pPhone(p) { return p.member_id ? (p.members && p.members.phone) : p.guest_phone; }
   function cupUrl() { return "https://www.wecoffee.co.kr/cupping?slug=" + (CP.s && CP.s.slug || ""); }
   function cupDrawer() {
-    var bid = st.q.get("cup"); if (!bid) return null; if (CP.bid !== bid) { cupOpen(bid); return { title: "커핑 세션", close: "cup", body: '<p class="empty">불러오는 중</p>' }; } if (!CP.s) return { title: "커핑 세션", close: "cup", body: '<p class="empty">불러오는 중</p>' };
+    var bid = st.q.get("cup"); if (!bid) return null; if (CP.bid !== bid) { cupOpen(bid); return { title: "커핑 세션", close: "cup", body: '<p class="empty">불러오는 중</p>' }; } if (!CP.s) return { title: "커핑 세션", close: "cup", body: CP.noSess ? '<div class="who"><b>' + esc(CP.b.reason || "") + '</b></div><p class="tsub" style="margin:8px 0 16px">' + esc(md(CP.b.block_date) + " " + CP.b.start_time + "–" + CP.b.end_time + " · " + (CP.b.center || "")) + '</p><div class="card empty"><b>아직 커핑 세션이 없어요</b>세션을 만들면 라인업과 참가자를 설정할 수 있어요.<div style="margin-top:12px"><button class="btn md pri" data-cpnew="1">커핑 세션 만들기</button></div></div>' : '<p class="empty">불러오는 중</p>' };
     var b = CP.b, s = CP.s, tab = st.q.get("ctab") || "lineup", mode = s.assess_mode || "full";
     var h = '<div class="who"><b>' + esc(b.reason || s.title || "") + "</b>" + (s.reference_revealed ? '<span class="badge ok">레퍼런스 공개</span>' : "") + (s.records_revealed ? '<span class="badge bl">결과 공개</span>' : "") + '</div><dl class="kv"><dt>일시</dt><dd>' + esc(md(b.block_date) + " " + b.start_time + "–" + b.end_time) + "</dd><dt>센터</dt><dd>" + esc(b.center || "") + '</dd><dt>세션 링크</dt><dd><button class="lnk2 blt" data-cpurl="1">링크 복사</button> <button class="lnk2 blt" data-cpqr="1">QR 크게 보기</button></dd></dl>' +
       '<div class="dtabs">' + [["lineup", "라인업 " + CP.beans.length], ["parts", "참가자 " + (CP.parts.length + CP.apps.filter(function (t) { return !CP.parts.some(function (p) { return dg(pPhone(p)) === dg(t.phone); }); }).length)], ["ref", "레퍼런스"], ["live", "진행"], ["recs", "결과"]].map(function (t) { return '<button class="' + (t[0] === tab ? "on" : "") + '" data-ctab="' + t[0] + '">' + t[1] + "</button>"; }).join("") + "</div>";
@@ -2200,6 +2200,7 @@
     var mk = function () { try { new window.QRCode($(".qrb", box), { text: cupUrl(), width: 320, height: 320, correctLevel: window.QRCode.CorrectLevel.M }); } catch (e) {} };
     if (window.QRCode) mk(); else { var sc = document.createElement("script"); sc.src = "https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"; sc.onload = mk; sc.onerror = function () { $(".qrb", box).innerHTML = '<p class="tsub">QR 코드를 불러오지 못했어요</p>'; }; document.head.appendChild(sc); } }
   async function cupClick(e) {
+    if (st.q.get("cup") && !CP.s && CP.noSess && e.target.closest("[data-cpnew]")) { var c = await sb.from("cupping_sessions").insert([sessPayload(CP.b)]).select().single(); if (c.error) { toast("커핑 세션을 만들지 못했어요. 다시 시도해 주세요"); return true; } await syncCupping([CP.b.id], true); CP.loadedAt = 0; CP.bid = null; await loadCupList(true); toast("커핑 세션을 만들었어요"); render(); return true; }
     if (!st.q.get("cup") || !CP.s) return false; var t = e.target, el, sid = CP.s.id, re = async function (msg) { if (msg) toast(msg); await cupLoad(); CP.loadedAt = 0; renderOverlay(); };
     if ((el = t.closest("[data-ctab]"))) { setQ("ctab", el.getAttribute("data-ctab")); return true; }
     if (t.closest("[data-cpurl]")) { navigator.clipboard.writeText(cupUrl()).then(function () { toast("커핑 세션 링크를 복사했어요"); }); return true; }
