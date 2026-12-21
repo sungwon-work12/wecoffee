@@ -967,7 +967,9 @@
     var KM = oKeys(), today = ymd(new Date()), keys = Object.keys(KM).sort();
     var active = keys.filter(function (k) { var L = KM[k].filter(oLive); return k === "미정" || (L.length && L.some(function (o) { return oSt(o) !== "센터 도착"; })) || k >= today; });
     var past = keys.filter(function (k) { return active.indexOf(k) < 0; }).reverse();
-    var dk = st.q.get("dk"); if (!dk || !KM[dk]) dk = active.filter(function (k) { return k !== "미정"; })[0] || active[0] || past[0] || "";
+    var up = active.filter(function (k) { return k !== "미정" && k >= today; }), old = active.filter(function (k) { return k !== "미정" && k < today; }).reverse();
+    active = up.concat(old).concat(active.indexOf("미정") > -1 ? ["미정"] : []); /* 다가오는 발주일 먼저, 그다음 도착 처리가 남은 지난 발주일(최근 순) */
+    var dk = st.q.get("dk"); if (!dk || !KM[dk]) dk = up[0] || old[0] || active[0] || past[0] || "";
     var seg = function (val, label) { return '<button class="' + (centerKey() === val ? "on" : "") + '" data-oc="' + val + '">' + label + "</button>"; };
     var kLab = function (k) { return k === "미정" ? "발주일 미정" : dD(k) + " 발주"; };
     var tabs = active.slice(0, 5).concat(dk && active.indexOf(dk) < 0 && st.q.get("view") !== "past" ? [dk] : []);
