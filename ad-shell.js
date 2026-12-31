@@ -98,7 +98,7 @@
         b.to = b.close;
       });
       var batches = rows.filter(function (b) { return b.from <= t; }).slice(-4);
-      if (!batches.length) { root.innerHTML = '<div class="wa-msg">기수 설정이 없어요. 관리자 화면에서 기수를 먼저 등록해 주세요.</div>'; return; }
+      if (!batches.length) { root.innerHTML = '<div class="wa-msg">기수 설정이 없어요. 워크스페이스에서 기수를 먼저 등록해 주세요.</div>'; return; }
       var minFrom = batches[0].from;
       var names = batches.map(function (b) { return b.name; });
       var res = await Promise.all([
@@ -244,7 +244,7 @@
 
     var h = '';
     h += '<div class="wa-top"><div class="wa-top-in"><div class="wa-brand"><img src="' + LOGO + '" alt="WECOFFEE"><span>Workspace</span></div>' +
-      '<a class="wa-toplink" href="/operation">관리자 화면<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#4E5968" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></div></div>';
+      '<a class="wa-toplink" href="/operation">워크스페이스<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#4E5968" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></div></div>';
     h += '<div class="wa-main">';
     h += '<div class="wa-head"><div><h1>광고 성과 · ' + esc(c.name) + '</h1><p>모집 기간 ' + mdLong(c.from) + ' ~ ' + mdLong(c.to) + ' · 광고비 매일 06:10 자동 갱신 · 마지막 갱신 ' + updated + '</p></div>' +
       '<div class="wa-tabs" role="group" aria-label="기수 선택">' + D.batches.map(function (b) {
