@@ -408,7 +408,7 @@
   /* ---------- 화면 ---------- */
   function pageEmpty(main, title) {
     main.innerHTML = '<div class="ph"><h1>' + esc(title) + "</h1></div>" +
-      '<div class="card empty"><b>이 화면은 2단계에서 옮겨요</b>지금은 기존 관리자 페이지에서 쓰고 있어요.</div>';
+      '<div class="card empty"><b>이 화면은 2단계에서 옮겨요</b>지금은 기존 화면에서 쓰고 있어요.</div>';
   }
   function pageHome(main) {
     main.innerHTML = '<div class="ph"><h1>홈</h1><span class="sub">' + esc(me.job_label) + "</span></div>" +
@@ -461,7 +461,7 @@
       '<p class="note">' + (edit ? ICON.info + "운영팀 추가는 이메일 초대 링크로 해요. 사용 중지는 관리자와 멤버 페이지 로그인을 같이 막아요." : ICON.lock + "계정 · 직무 설정은 전체 권한 직무만 할 수 있어요.") + "</p></div>" +
       '<details class="card pmx"' + (acc.pmxOpen ? " open" : "") + '><summary><b>직무별로 할 수 있는 일</b><span class="tsub">메뉴별 잠금은 개발이 끝난 뒤에 정해요</span><span class="more"></span></summary><table class="mx"><tr><th style="width:200px">직무</th>' + ACTIONS.map(function (a) { return "<th>" + a[1] + "</th>"; }).join("") + "</tr>" + mx + "</table>" +
       '<p class="note">' + ICON.lock + "전체 권한 직무는 바꿀 수 없어요.</p></details>"
-      : '<div class="card"><table><tr><th style="width:160px">이름</th><th>연락처</th><th style="width:180px">등록일</th><th style="width:100px"></th></tr>' + (amb.length ? amb.map(function (m) { return '<tr><td class="n">' + esc(m.name) + "</td><td>" + esc(ph(m.phone)) + '</td><td class="tsub">' + esc(m.created_at ? dD(String(m.created_at).slice(0, 10)) : "–") + '</td><td style="text-align:right">' + (edit ? '<button class="lnk mu" data-ambdel="' + esc(m.id) + '">삭제</button>' : "") + "</td></tr>"; }).join("") : '<tr><td colspan="4" class="empty">등록된 앰버서더가 없어요</td></tr>') + '</table><p class="note">' + ICON.info + "앰버서더는 멤버 페이지 로그인에서 앰버서더를 고르고 이름과 연락처로 들어와요. 관리자 화면에는 들어올 수 없어요.</p></div>");
+      : '<div class="card"><table><tr><th style="width:160px">이름</th><th>연락처</th><th style="width:180px">등록일</th><th style="width:100px"></th></tr>' + (amb.length ? amb.map(function (m) { return '<tr><td class="n">' + esc(m.name) + "</td><td>" + esc(ph(m.phone)) + '</td><td class="tsub">' + esc(m.created_at ? dD(String(m.created_at).slice(0, 10)) : "–") + '</td><td style="text-align:right">' + (edit ? '<button class="lnk mu" data-ambdel="' + esc(m.id) + '">삭제</button>' : "") + "</td></tr>"; }).join("") : '<tr><td colspan="4" class="empty">등록된 앰버서더가 없어요</td></tr>') + '</table><p class="note">' + ICON.info + "앰버서더는 멤버 페이지 로그인에서 앰버서더를 고르고 이름과 연락처로 들어와요. 워크스페이스에는 들어올 수 없어요.</p></div>");
     var pmx = $("details.pmx", main); if (pmx) pmx.addEventListener("toggle", function () { acc.pmxOpen = pmx.open; });
     $$("[data-at2]", main).forEach(function (b) { b.addEventListener("click", function () { setQ("atab2", b.getAttribute("data-at2") === "amb" ? "amb" : null); drawAccounts(main); }); });
     var af = $("[data-accoff]", main); if (af) af.addEventListener("click", function () { acc.showOff = !acc.showOff; drawAccounts(main); });
@@ -503,7 +503,7 @@
   function tm(t) { var m = String(t || "").trim().match(/^(\d{1,2}):(\d{2})/); return m ? (+m[1]) * 60 + (+m[2]) : null; }
   function span(r) { var p = String(r.res_time || "").split("~"); return [tm(p[0]), tm(p[1])]; }
   function isCancel(r) { return String(r.status || "").indexOf("취소") > -1; }
-  function shown(r) { // 화면 표시 상태 (지금 관리자 페이지와 같은 기준)
+  function shown(r) { // 화면 표시 상태 (지금 워크스페이스와 같은 기준)
     var st = r.status || ""; if (isCancel(r)) return st;
     var e = span(r)[1]; if (e != null && r.res_date) { var p = r.res_date.split("-").map(Number), end = new Date(p[0], p[1] - 1, p[2], 0, e); if (end < new Date()) return "이용완료"; }
     return st.replace(/\s/g, "") === "이용완료" ? "이용완료" : st;
@@ -527,14 +527,14 @@
   }
 
   var HOL = {}, GCAL = {};
-  async function loadHolidays(y) { // 공공데이터포털 특일 정보 (지금 관리자 페이지와 같은 키)
+  async function loadHolidays(y) { // 공공데이터포털 특일 정보 (지금 워크스페이스와 같은 키)
     if (HOL["y" + y]) return; HOL["y" + y] = 1;
     try {
       var r = await fetch("https://apis.data.go.kr/B090041/openapi/service/SpcdeInfoService/getRestDeInfo?serviceKey=dd13ab368b573e49574bd2b121ecf8b4dd4673e273e64135156968f533954bd5&solYear=" + y + "&numOfRows=100&_type=json");
       var it = (((await r.json()).response || {}).body || {}).items; it = it && it.item; (Array.isArray(it) ? it : it ? [it] : []).forEach(function (x) { if (x.isHoliday === "Y") { var d = String(x.locdate); HOL[d.slice(0, 4) + "-" + d.slice(4, 6) + "-" + d.slice(6, 8)] = x.dateName; } });
     } catch (e) { HOL["y" + y] = 0; }
   }
-  async function loadGcal(y, m) { // 위커피 구글 캘린더 (읽기 전용, 지금 관리자 페이지와 같은 키)
+  async function loadGcal(y, m) { // 위커피 구글 캘린더 (읽기 전용, 지금 워크스페이스와 같은 키)
     var k = y + "-" + m; if (GCAL[k]) return GCAL[k];
     try {
       var url = "https://www.googleapis.com/calendar/v3/calendars/" + encodeURIComponent("wecoffeekorea@gmail.com") + "/events?key=AIzaSyAjtrSlv56VPhtqMYGsQd0L4q1AlZTW1Ng&timeMin=" + new Date(y, m - 1, 1).toISOString() + "&timeMax=" + new Date(y, m, 0, 23, 59, 59).toISOString() + "&singleEvents=true&orderBy=startTime";
@@ -791,7 +791,7 @@
   function tInfo(t) { var c = String(t.content || "").split("||").map(function (x) { return x.trim(); }); return c.length >= 5 ? { date: c[0], space: c[1], time: c[2], center: c[3], key: c[4] } : null; }
   function blkKey(b) { return "[" + b.category + "] " + b.reason; }
   function nT(x) { return String(x || "").replace(/(\d{1,2}:\d{2}):\d{2}/g, "$1").replace(/\s+/g, ""); }
-  function trnOfBlk(b) { // 지금 관리자 페이지와 같은 기준으로 스케줄의 신청자 찾기
+  function trnOfBlk(b) { // 지금 워크스페이스와 같은 기준으로 스케줄의 신청자 찾기
     var k = blkKey(b).replace(/\s+/g, ""), tr = nT(b.start_time + "~" + b.end_time);
     return CL.trn.filter(function (t) { var i = tInfo(t); return i && i.date === b.block_date && i.center === b.center && i.key.replace(/\s+/g, "") === k && nT(i.time) === tr; });
   }
@@ -898,7 +898,7 @@
     confirmBox("신청 운영팀 취소", "<p><b>" + esc(nb(t.name, t.batch)) + "</b> · " + esc(i.key || "") + "<br>" + esc(md(i.date) + " " + (i.time || "")) + '</p><p class="tsub" style="margin-top:8px">운영팀 취소는 당일 취소 횟수에 들어가지 않아요. 커핑 세션이면 참가자 명단에서도 함께 빠져요.</p>', "운영팀 취소", async function () {
       var u = await sb.from("trainings").update({ status: "운영팀 취소" }).eq("id", t.id);
       if (u.error) { toast("취소하지 못했어요. 다시 시도해 주세요"); return; }
-      try { // 지금 관리자 페이지와 같은 방식으로 커핑 참가자에서 빼기
+      try { // 지금 워크스페이스와 같은 방식으로 커핑 참가자에서 빼기
         var b = CL.blk.filter(function (x) { return x.block_date === i.date && (x.start_time + "~" + x.end_time) === i.time && x.center === i.center && blkKey(x) === i.key; })[0];
         if (b) { var s2 = await sb.from("cupping_sessions").select("id").eq("block_id", b.id).maybeSingle();
           if (s2.data) { var ps = await sb.from("cupping_participants").select("*, members(phone)").eq("session_id", s2.data.id); var dg = String(t.phone || "").replace(/\D/g, "");
@@ -943,7 +943,7 @@
   var OPAY = ["입금 확인 중", "입금 대기", "주문 접수"];
   function oAmt(o) { return Number(String(o.total_price || "").replace(/[^\d]/g, "")) || 0; }
   function oAgo(o) { var d = Math.floor((Date.now() - new Date(o.created_at).getTime()) / 864e5); return d <= 0 ? "오늘" : d + "일 전"; }
-  /* 생두 주문: 발주일 → 생두사 → 3단계(금액 입력 · 입금 확인 · 발주와 도착). 금액 저장은 관리자 페이지와 같이 '주문 접수'면 '입금 대기'로 바꾸고 invoice_logs에 남겨요 */
+  /* 생두 주문: 발주일 → 생두사 → 3단계(금액 입력 · 입금 확인 · 발주와 도착). 금액 저장은 워크스페이스와 같이 '주문 접수'면 '입금 대기'로 바꾸고 invoice_logs에 남겨요 */
   OD.draft = OD.draft || {}; OD.ship = OD.ship || {}; OD.inv = OD.inv || {}; OD.arr = OD.arr || {}; OD.pay = OD.pay || null;
   var OST = ["주문 접수", "입금 대기", "입금 확인 중", "입금 확인", "센터 도착"], OCOL = ["#F04452", "#E08600", "#FFB54C", "#3376FB", "#32B06A"], OLAB = ["금액 입력 전", "입금 대기", "입금 확인 중", "입금 확인", "센터 도착"];
   function oSt(o) { return o.status || "주문 접수"; }
@@ -1239,7 +1239,7 @@
       return confirmBox(title, "<p>상태를 <b>" + esc(ns) + "</b>(으)로 바꿀까요?</p>".replace("(으)로", ns === "활동 중" ? "으로" : "로"), "바꾸기", async function () { var u = await sb.from("members").update({ status: ns }).eq("id", m.id); if (u.error) return toast("바꾸지 못했어요. 다시 시도해 주세요"); await histAdd(m, (ns === "패널티 정지" ? "패널티 적용" : "패널티 해제") + " (→ " + ns + ")"); done(ns === "패널티 정지" ? "패널티를 적용했어요" : "패널티를 해제했어요"); }); }
     if (opt === "pause") { var remain = cur ? Math.max(0, Math.round((cur - t) / 864e5)) : 0;
       return confirmBox(title, "<p>활동을 <b>일시정지</b>할까요?</p><p class=\"tsub\">남은 기간 " + remain + "일을 기록해 두고, 재개하면 그만큼 다시 늘려요.</p>", "일시정지", async function () { var u = await sb.from("members").update({ status: "활동 일시정지" }).eq("id", m.id); if (u.error) return toast("바꾸지 못했어요. 다시 시도해 주세요"); await histAdd(m, "활동 일시정지 시작 (잔여 " + remain + "일 · 종료일 " + (m.end_date || "미설정") + ")"); done("활동을 일시정지했어요 · 남은 기간 " + remain + "일"); }); }
-    if (opt === "resume") { // 지금 관리자 페이지와 같은 계산: 마지막 재개 이후 첫 정지 기록의 잔여일수로 복원
+    if (opt === "resume") { // 지금 워크스페이스와 같은 계산: 마지막 재개 이후 첫 정지 기록의 잔여일수로 복원
       var vs = [m.phone, dg(m.phone)].filter(Boolean);
       var ps = await sb.from("member_history").select("action_detail,created_at").in("member_phone", vs).like("action_detail", "활동 일시정지 시작%").order("created_at", { ascending: false }).limit(20);
       var rs = await sb.from("member_history").select("created_at").in("member_phone", vs).like("action_detail", "활동 재개%").order("created_at", { ascending: false }).limit(1);
@@ -1365,7 +1365,7 @@
     var csv = "﻿" + rows.map(function (r) { return r.map(function (v) { return '"' + String(v).replace(/"/g, '""') + '"'; }).join(","); }).join("\n"); var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = "멤버 리스트 " + ymd(new Date()) + ".csv"; a.click(); }
 
   /* ---------- 멤버 › 성장 현황 + 코칭 로그 ---------- */
-  // 계산은 지금 관리자 페이지(커핑 12 computeGrowth)와 같아요: 역량별 3회 이상, 처음 k회 평균 → 최근 k회 평균 (k = min(3, n/2))
+  // 계산은 지금 워크스페이스(커핑 12 computeGrowth)와 같아요: 역량별 3회 이상, 처음 k회 평균 → 최근 k회 평균 (k = min(3, n/2))
   var DOMS = ["센서리", "로스팅", "추출"], GR = { people: null, act: null, chk: null, busy: false }, STALE = 14;
   function avg(a) { return a.length ? a.reduce(function (x, y) { return x + y; }, 0) / a.length : null; }
   function r1(v) { return v == null ? null : Math.round(v * 10) / 10; }
@@ -2412,7 +2412,7 @@
   }
   async function obCommit(el) { if (!OB.edit) return; var x = (OB.todos || []).filter(function (y) { return String(y.id) === el.getAttribute("data-id"); })[0], f = el.getAttribute("data-obe"), v = el.value.trim(); OB.edit = null; if (!x) return drawOb($(".main"));
     if (f === "due") { if ((x.due_date || "") === v) return drawOb($(".main")); return obPatch(x, { due_date: v || null }); } if ((x.assignee || "") === v) return drawOb($(".main")); obPatch(x, { assignee: v || null }); }
-  /* ---------- 센터 › 수업 · 훈련 스케줄 등록 · 수정 · 삭제 (관리자 페이지 saveBlockData · deleteBlock과 같은 동작) ---------- */
+  /* ---------- 센터 › 수업 · 훈련 스케줄 등록 · 수정 · 삭제 (워크스페이스 saveBlockData · deleteBlock과 같은 동작) ---------- */
   var BCAT = ["기본 수업", "정기 훈련", "센터 점검(차단)", "세미나", "대회", "협업 행사"], BLOCKCAT = "센터 점검(차단)";
   function chooseBox(o) { return new Promise(function (res) { var box = document.createElement("div"), sel = o.sel || (o.radios ? o.radios[0].v : null); box.className = "cmd";
     var draw = function () { box.innerHTML = '<div class="box cf wide"><h3>' + esc(o.title) + "</h3>" + (o.sub ? '<p class="tsub">' + o.sub + "</p>" : "") + (o.radios ? '<div class="rads' + (o.grid ? " g2" : "") + '">' + o.radios.map(function (r) { return '<button class="rad' + (r.v === sel ? " on" : "") + '" data-rv="' + r.v + '"><b>' + esc(r.label) + '</b><span class="tsub">' + esc(r.desc || "") + "</span></button>"; }).join("") + "</div>" : "") + (o.html || "") +
@@ -2472,7 +2472,7 @@
   function mergeNotis(list) { var by = {}; list.forEach(function (n) { var k = n.phone || n.name; (by[k] = by[k] || []).push(n); }); return Object.keys(by).map(function (k) { var a = by[k], f = a[0];
     return { member_phone: f.phone, member_name: f.name, title: "신청한 수업·훈련 정보가 바뀌었어요", message: a.length === 1 ? f.name + "님이 신청하신 [" + f.reason + "]의 정보가 다음과 같이 바뀌었어요.\n\n" + f.changes.join("\n") + "\n\n일정을 확인하고 참여가 어려우면 신청을 취소해 주세요." : f.name + "님이 신청하신 일정 " + a.length + "개의 정보가 다음과 같이 바뀌었어요.\n\n" + a.map(function (n) { return "[" + n.reason + "] " + mdK(n.date) + "\n" + n.changes.join("\n"); }).join("\n\n") + "\n\n일정을 확인하고 참여가 어려우면 신청을 취소해 주세요.", related_type: "training_change", related_id: f.id }; }); }
   function sessPayload(b) { var d = 90; if (b.start_time && b.end_time) { var x = mnt(b.end_time) - mnt(b.start_time); if (x > 0) d = x; } return { block_id: b.id, slug: b.block_date + "-cupping-" + Math.random().toString(36).slice(2, 6), title: b.reason || "커핑 세션", type: "sensory_training", center: String(b.center || "").indexOf("광진") > -1 ? "gwangjin" : "mapo", scheduled_at: b.block_date + "T" + (b.start_time || "14:00") + ":00+09:00", duration_min: d, status: "upcoming" }; }
-  async function syncCupping(ids, on) { // 관리자 페이지와 같아요: 켜면 세션이 없는 스케줄에 세션을 만들고, 끄면 세션은 남겨 둬요
+  async function syncCupping(ids, on) { // 워크스페이스와 같아요: 켜면 세션이 없는 스케줄에 세션을 만들고, 끄면 세션은 남겨 둬요
     if (!ids.length) return; await sb.from("blocks").update({ is_cupping: on }).in("id", ids); if (!on) return;
     var r = await sb.from("blocks").select("id,block_date,start_time,end_time,center,reason,category").in("id", ids), ex = await sb.from("cupping_sessions").select("block_id").in("block_id", ids), has = {}; (ex.data || []).forEach(function (x) { has[x.block_id] = 1; });
     var p = (r.data || []).filter(function (b) { return !has[b.id]; }).map(sessPayload); if (p.length) await sb.from("cupping_sessions").insert(p);
@@ -2611,7 +2611,7 @@
     var r = await sb.from("blocks").select("*").gte("block_date", f8(from)).order("block_date").order("start_time").limit(800); if (r.error) return false;
     var all = r.data || [], ids = all.map(function (b) { return b.id; }), ss = {};
     if (ids.length) { var s = await sb.from("cupping_sessions").select("*").in("block_id", ids); (s.data || []).forEach(function (x) { ss[x.block_id] = x; }); }
-    CP.list = all.filter(function (b) { return cupOn(b) || ss[b.id]; }).map(function (b) { return { b: b, s: ss[b.id] || null }; }); /* 지금 관리자 페이지와 같이 '커핑 세션으로 운영'을 켠 스케줄만 */ CP.loadedAt = Date.now(); return true;
+    CP.list = all.filter(function (b) { return cupOn(b) || ss[b.id]; }).map(function (b) { return { b: b, s: ss[b.id] || null }; }); /* 지금 워크스페이스와 같이 '커핑 세션으로 운영'을 켠 스케줄만 */ CP.loadedAt = Date.now(); return true;
   }
   async function pageCup(main) {
     if (!CP.loadedAt) main.innerHTML = '<div class="ph"><h1>커핑</h1><span class="sub">불러오는 중</span></div>';
@@ -3010,7 +3010,7 @@
     return true;
   }
   function gate(title, sub) {
-    root.innerHTML = '<div class="gate"><b>' + esc(title) + "</b><p>" + esc(sub) + '</p><a class="btn md pri" href="/operation" style="text-decoration:none">관리자 페이지로 이동</a></div>';
+    root.innerHTML = '<div class="gate"><b>' + esc(title) + "</b><p>" + esc(sub) + '</p><a class="btn md pri" href="/operation" style="text-decoration:none">워크스페이스로 이동</a></div>';
   }
   async function boot() {
     root = document.getElementById("wcShell"); if (!root) return;
@@ -3018,7 +3018,7 @@
     if (!window.supabase || !window.supabase.createClient) { gate("불러오지 못했어요", "새로고침해 주세요."); return; }
     sb = window.supabase.createClient(SB_URL, SB_KEY);
     var s = await sb.auth.getSession();
-    if (!s.data.session) { gate("로그인이 필요해요", "관리자 페이지에서 운영팀 계정으로 로그인한 뒤 다시 열어 주세요."); return; }
+    if (!s.data.session) { gate("로그인이 필요해요", "워크스페이스에 운영팀 계정으로 로그인한 뒤 다시 열어 주세요."); return; }
     if (!(await loadMe())) { gate("운영팀 계정이 아니에요", "운영팀 계정으로 로그인해 주세요."); return; }
     frame(); readUrl(); render();
   }
