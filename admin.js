@@ -5700,7 +5700,7 @@ window.hideCalibration = async function() {
     if (!sessionId || !beanId || !body || typeof supabaseClient === "undefined") return;
     body.innerHTML = emptyMsg("불러오는 중…");
     var recsRes = await supabaseClient.from("cupping_records").select("*").eq("session_id", sessionId).eq("bean_id", beanId);
-    if (recsRes.error) { body.innerHTML = '<div style="padding:16px 0;color:#F04452;font-size:13px;line-height:1.6;">불러오지 못했어요: ' + esc(recsRes.error.message || "") + '<br><span style="color:#8b95a1;">새로고침해 주세요. 계속 안 되면 관리자 페이지 담당자에게 알려 주세요.</span></div>'; return; }
+    if (recsRes.error) { body.innerHTML = '<div style="padding:16px 0;color:#F04452;font-size:13px;line-height:1.6;">불러오지 못했어요: ' + esc(recsRes.error.message || "") + '<br><span style="color:#8b95a1;">새로고침해 주세요. 계속 안 되면 워크스페이스 담당자에게 알려 주세요.</span></div>'; return; }
     var refRes = await supabaseClient.from("cupping_references").select("*").eq("bean_id", beanId).maybeSingle();
     var beanName = _$("cupRvBean") ? (_$("cupRvBean").options[_$("cupRvBean").selectedIndex] || {}).text : "";
     beanName = String(beanName || "").replace(/^\d+\.\s*/, "");
@@ -6491,7 +6491,7 @@ window.hideCalibration = async function() {
             if (s.created_via === "member" && (p.role === "host" || p.approved)) {
               var stt = String(s.status || "");
               sessions.push({ sessionId: p.session_id, title: s.title || "커핑 세션", date: s.scheduled_at, score: null, acc: null, done: false, noRec: true,
-                noRecTxt: /^cancel/.test(stt) ? "취소된 세션" : (/^(ended|done|closed)/.test(stt) ? "평가 안 함" : "진행 중 · 평가 전"),
+                noRecTxt: /^cancel/.test(stt) ? "취소된 세션" : (/^(ended|done|closed)/.test(stt) ? "평가 기록이 없어요" : "진행 중 · 평가 전"),
                 via: s.created_via, host: (String(s.host_batch || "").replace(/[\[\]]/g, "").trim() + " " + (s.host_name || "")).trim() });
             }
             return;
